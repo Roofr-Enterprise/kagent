@@ -107,6 +107,9 @@ func SandboxActorTemplate(template *v1alpha3.SandboxTemplate, class atev1.Sandbo
 			GoldenSnapshotConfig: &ateapipb.GoldenSnapshotConfig{Mode: ateapipb.GoldenSnapshotMode_GOLDEN_SNAPSHOT_MODE_ENABLED},
 		},
 	}
+	if err := appendExternalVolumes(result, template.Spec.Volumes); err != nil {
+		return nil, "", nil, err
+	}
 	if workspace != nil {
 		config, err := protojson.Marshal(workspace)
 		if err != nil {
@@ -143,4 +146,31 @@ func SandboxActorTemplate(template *v1alpha3.SandboxTemplate, class atev1.Sandbo
 	revision := hex.EncodeToString(digest[:])
 	result.Metadata.Name = "sandbox-" + revision[:40]
 	return result, revision, snapshot, nil
+}
+
+// appendExternalVolumes adds one Substrate external volume per entry. Substrate
+// provisions each on the actor's first resume and deletes it with the actor.
+func appendExternalVolumes(result *ateapipb.ActorTemplate, volumes []v1alpha3.SandboxExternalVolume) error {
+	reserved := map[string]bool{durableDataVolume: true, "guest": true, egressTrustVolume: true}
+	for _, volume := range volumes {
+		if reserved[volume.Name] {
+			return fmt.Errorf("sandbox volume name %q is reserved", volume.Name)
+		}
+		capacity := volume.Capacity.Value()
+		if capacity <= 0 {
+			return fmt.Errorf("sandbox volume %q needs a positive capacity", volume.Name)
+		}
+		result.Volumes = append(result.Volumes, &ateapipb.Volume{
+			Name: volume.Name,
+			External: &ateapipb.ExternalVolumeSource{Template: &ateapipb.ExternalVolumeTemplate{
+				CapacityBytes:       capacity,
+				ExternalVolumeClass: &ateapipb.ObjectRef{Name: volume.ExternalVolumeClass},
+			}},
+		})
+		result.Containers[0].VolumeMounts = append(result.Containers[0].VolumeMounts, &ateapipb.VolumeMount{Name: volume.Name, MountPath: volume.MountPath})
+	}
+	if len(result.Volumes) > 32 || len(result.Containers[0].VolumeMounts) > 32 {
+		return fmt.Errorf("sandbox has %d volumes; Substrate supports at most 32", len(result.Volumes))
+	}
+	return nil
 }

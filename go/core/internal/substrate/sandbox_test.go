@@ -92,3 +92,30 @@ func TestSandboxTemplateResourcesOverridePolicy(t *testing.T) {
 	require.Equal(t, int64(1<<30), actor.Resources.Limits.MemoryBytes, "omitted limit uses the controller policy")
 	require.NotEqual(t, digest, changed, "resources are a revision input")
 }
+
+func TestSandboxExternalVolumes(t *testing.T) {
+	template := &v1alpha3.SandboxTemplate{ObjectMeta: metav1.ObjectMeta{Namespace: "team-a", Name: "dev", UID: "uid"}, Spec: v1alpha3.SandboxTemplateSpec{
+		Workload:  v1alpha3.SandboxTemplateWorkload{Image: "tools@sha256:" + strings.Repeat("a", 64)},
+		Substrate: v1alpha3.RuntimeSubstratePolicy{WorkerPoolRef: corev1.LocalObjectReference{Name: "default"}},
+		Volumes:   []v1alpha3.SandboxExternalVolume{{Name: "work", MountPath: "/work", Capacity: resource.MustParse("30Gi"), ExternalVolumeClass: "csi-nfs"}},
+	}}
+	policy := SandboxPolicy{GuestImage: "guest@sha256:" + strings.Repeat("b", 64), CPU: "1", Memory: "1Gi"}
+	actor, digest, _, err := SandboxActorTemplate(template, "", policy, nil, egress.Access{})
+	require.NoError(t, err)
+	last := actor.Volumes[len(actor.Volumes)-1]
+	require.Equal(t, "work", last.Name)
+	require.Equal(t, int64(30<<30), last.GetExternal().GetTemplate().GetCapacityBytes())
+	require.Equal(t, "csi-nfs", last.GetExternal().GetTemplate().GetExternalVolumeClass().GetName())
+	mounts := actor.Containers[0].VolumeMounts
+	require.Equal(t, "work", mounts[len(mounts)-1].GetName())
+	require.Equal(t, "/work", mounts[len(mounts)-1].GetMountPath())
+
+	template.Spec.Volumes[0].Capacity = resource.MustParse("40Gi")
+	_, changed, _, err := SandboxActorTemplate(template, "", policy, nil, egress.Access{})
+	require.NoError(t, err)
+	require.NotEqual(t, digest, changed, "volume size is an immutable revision input")
+
+	template.Spec.Volumes[0].Name = "data"
+	_, _, _, err = SandboxActorTemplate(template, "", policy, nil, egress.Access{})
+	require.ErrorContains(t, err, "reserved")
+}

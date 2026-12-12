@@ -4,6 +4,7 @@
 package v1alpha3
 
 import (
+	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 )
@@ -43,6 +44,16 @@ type SandboxTemplateSpec struct {
 	// +required
 	Substrate RuntimeSubstratePolicy `json:"substrate"`
 
+	// Volumes provisions Substrate external (CSI) volumes for each Sandbox.
+	// Each Sandbox gets its own volume, created on first resume and deleted
+	// with the Sandbox. Requires Substrate's ExternalVolumes preview gate and
+	// a registered ExternalVolumeClass.
+	// +optional
+	// +kubebuilder:validation:MaxItems=8
+	// +listType=map
+	// +listMapKey=name
+	Volumes []SandboxExternalVolume `json:"volumes,omitempty"`
+
 	// Resources overrides the controller's config.sandboxes CPU and memory
 	// limits for Sandboxes created from this template. Omitted limits use the
 	// controller defaults.
@@ -57,6 +68,28 @@ type SandboxTemplateSpec struct {
 	// +listType=map
 	// +listMapKey=name
 	EgressPolicyRefs []EgressPolicyReference `json:"egressPolicyRefs,omitempty"`
+}
+
+// SandboxExternalVolume is a per-Sandbox volume provisioned through a
+// Substrate ExternalVolumeClass.
+type SandboxExternalVolume struct {
+	// Name is the volume name inside the actor template.
+	// +kubebuilder:validation:Pattern=`^[a-z0-9]([-a-z0-9]{0,30}[a-z0-9])?$`
+	// +required
+	Name string `json:"name"`
+	// MountPath is the absolute path inside the sandbox. It must not be
+	// /data or under /data or /run/kagent, which kagent owns.
+	// +kubebuilder:validation:Pattern=`^/.+`
+	// +kubebuilder:validation:XValidation:rule="!(self == '/data' || self.startsWith('/data/') || self.startsWith('/run/kagent'))",message="mountPath must not be /data, under /data, or under /run/kagent"
+	// +required
+	MountPath string `json:"mountPath"`
+	// Capacity is the requested volume size.
+	// +required
+	Capacity resource.Quantity `json:"capacity"`
+	// ExternalVolumeClass names a Substrate ExternalVolumeClass.
+	// +kubebuilder:validation:MinLength=1
+	// +required
+	ExternalVolumeClass string `json:"externalVolumeClass"`
 }
 
 // SandboxTemplateConditionEgressPoliciesApplied reports grant admission independently of Ready.

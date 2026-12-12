@@ -181,6 +181,54 @@ spec:
                 x-kubernetes-validations:
                 - message: workerPoolRef name must not be empty
                   rule: self.workerPoolRef.name.size() > 0
+              volumes:
+                description: |-
+                  Volumes provisions Substrate external (CSI) volumes for each Sandbox.
+                  Each Sandbox gets its own volume, created on first resume and deleted
+                  with the Sandbox. Requires Substrate's ExternalVolumes preview gate and
+                  a registered ExternalVolumeClass.
+                items:
+                  description: |-
+                    SandboxExternalVolume is a per-Sandbox volume provisioned through a
+                    Substrate ExternalVolumeClass.
+                  properties:
+                    capacity:
+                      anyOf:
+                      - type: integer
+                      - type: string
+                      description: Capacity is the requested volume size.
+                      pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
+                      x-kubernetes-int-or-string: true
+                    externalVolumeClass:
+                      description: ExternalVolumeClass names a Substrate ExternalVolumeClass.
+                      minLength: 1
+                      type: string
+                    mountPath:
+                      description: |-
+                        MountPath is the absolute path inside the sandbox. It must not be
+                        /data or under /data or /run/kagent, which kagent owns.
+                      pattern: ^/.+
+                      type: string
+                      x-kubernetes-validations:
+                      - message: mountPath must not be /data, under /data, or under
+                          /run/kagent
+                        rule: '!(self == ''/data'' || self.startsWith(''/data/'')
+                          || self.startsWith(''/run/kagent''))'
+                    name:
+                      description: Name is the volume name inside the actor template.
+                      pattern: ^[a-z0-9]([-a-z0-9]{0,30}[a-z0-9])?$
+                      type: string
+                  required:
+                  - capacity
+                  - externalVolumeClass
+                  - mountPath
+                  - name
+                  type: object
+                maxItems: 8
+                type: array
+                x-kubernetes-list-map-keys:
+                - name
+                x-kubernetes-list-type: map
               workload:
                 description: Workload selects the immutable runtime image.
                 properties:
