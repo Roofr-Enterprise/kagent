@@ -201,6 +201,10 @@ func (c *Client) CreateActorFromTag(ctx context.Context, atespace, actorID, tmpl
 func (c *Client) createActor(ctx context.Context, atespace, actorID, tmplNS, tmplName string, source *ateapipb.ObjectRef) (*ateapipb.Actor, error) {
 	ctx, cancel := c.callCtx(ctx)
 	defer cancel()
+	// Templates with external volumes need the ExternalVolumes preview opt-in
+	// on actor creation as well as template creation. The header only opts in;
+	// the server still decides which gates are enabled.
+	ctx = metadata.AppendToOutgoingContext(ctx, "ate-preview-allowed", "true")
 	resp, err := c.ControlClient.CreateActor(ctx, &ateapipb.CreateActorRequest{
 		Actor: &ateapipb.Actor{
 			Metadata:      &ateapipb.ResourceMetadata{Atespace: atespace, Name: actorID},
