@@ -323,7 +323,7 @@ message SandboxConfig {
   }];
   google.protobuf.Duration max_ttl = 5 [(buf.validate.field).duration = {
     gt: {}
-    lte: {seconds: 86400}
+    lte: {seconds: 2592000}
   }];
   google.protobuf.Duration expiration_interval = 6 [(buf.validate.field).duration = {
     gt: {}

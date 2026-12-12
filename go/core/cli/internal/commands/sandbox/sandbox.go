@@ -92,8 +92,8 @@ func newCreateCmd() *cobra.Command {
 			if requestID == "" {
 				return errors.New("request-id must not be empty")
 			}
-			if cmd.Flags().Changed("ttl") && (ttl < time.Second || ttl > 24*time.Hour) {
-				return errors.New("ttl must be between 1s and 24h")
+			if cmd.Flags().Changed("ttl") && (ttl < time.Second || ttl > 30*24*time.Hour) {
+				return errors.New("ttl must be between 1s and 720h (30d)")
 			}
 			return withClient(cmd, func(ctx context.Context, c *client.SandboxClient, options connection.Options, format clioutput.Format) error {
 				request := &apiv1.CreateSandboxRequest{

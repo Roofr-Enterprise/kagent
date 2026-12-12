@@ -118,7 +118,7 @@ func readSandboxRequest(ctx context.Context, db dbExecutor, userID, requestID st
 // target returns ErrNotFound. A duplicate creator/requestID returns
 // pgx.ErrNoRows so the caller can roll back and read the winning transaction.
 func insertSandbox(ctx context.Context, tx pgx.Tx, request *apiv1.Sandbox, requestID string, options SandboxCreateOptions) (sandboxRow, error) {
-	if options.TTL < time.Second || options.TTL > 24*time.Hour {
+	if options.TTL < time.Second || options.TTL > 30*24*time.Hour {
 		return sandboxRow{}, ErrFailedPrecondition
 	}
 	var revision string

@@ -2358,7 +2358,7 @@ const file_kagent_config_v1_config_proto_rawDesc = "" +
 	"!previous_signing_private_key_file\x18\t \x01(\tR\x1dpreviousSigningPrivateKeyFile:\xc1\x01\xbaH\xbd\x01\x1a\xba\x01\n" +
 	"\x1epush.previous_requires_current\x12Cprevious_signing_private_key_file requires signing_private_key_file\x1aSthis.previous_signing_private_key_file == '' || this.signing_private_key_file != ''B\t\n" +
 	"\a_issuerB\x12\n" +
-	"\x10_max_concurrency\"\x8e\x04\n" +
+	"\x10_max_concurrency\"\x8f\x04\n" +
 	"\rSandboxConfig\x12\x1f\n" +
 	"\vguest_image\x18\x01 \x01(\tR\n" +
 	"guestImage\x12\x1e\n" +
@@ -2366,8 +2366,8 @@ const file_kagent_config_v1_config_proto_rawDesc = "" +
 	"\x06memory\x18\x03 \x01(\tB\a\xbaH\x04r\x02\x10\x01H\x01R\x06memory\x88\x01\x01\x12L\n" +
 	"\vdefault_ttl\x18\x04 \x01(\v2\x19.google.protobuf.DurationB\x10\xbaH\r\xaa\x01\n" +
 	"\"\x06\b\x84\xfa\x85\xae\"*\x00R\n" +
-	"defaultTtl\x12B\n" +
-	"\amax_ttl\x18\x05 \x01(\v2\x19.google.protobuf.DurationB\x0e\xbaH\v\xaa\x01\b\"\x04\b\x80\xa3\x05*\x00R\x06maxTtl\x12\\\n" +
+	"defaultTtl\x12C\n" +
+	"\amax_ttl\x18\x05 \x01(\v2\x19.google.protobuf.DurationB\x0f\xbaH\f\xaa\x01\t\"\x05\b\x80\x9a\x9e\x01*\x00R\x06maxTtl\x12\\\n" +
 	"\x13expiration_interval\x18\x06 \x01(\v2\x19.google.protobuf.DurationB\x10\xbaH\r\xaa\x01\n" +
 	"\"\x06\b\x84\xfa\x85\xae\"*\x00R\x12expirationInterval:\x92\x01\xbaH\x8e\x01\x1a\x8b\x01\n" +
 	"\x12sandbox.ttl_bounds\x12#default_ttl must not exceed max_ttl\x1aP!has(this.default_ttl) || !has(this.max_ttl) || this.default_ttl <= this.max_ttlB\x06\n" +

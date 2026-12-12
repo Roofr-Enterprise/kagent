@@ -33,12 +33,16 @@ type Config struct {
 	ExpirationPollInterval time.Duration
 }
 
+// MaxTTL bounds config.sandboxes.maxTtl. Raised from 24 hours so a Sandbox
+// with a persistent external volume can idle overnight or across days.
+const MaxTTL = 30 * 24 * time.Hour
+
 type Service struct {
 	config Config
 }
 
 func NewService(config Config) (*Service, error) {
-	if config.DefaultTTL <= 0 || config.DefaultTTL > config.MaxTTL || config.MaxTTL > 24*time.Hour {
+	if config.DefaultTTL <= 0 || config.DefaultTTL > config.MaxTTL || config.MaxTTL > MaxTTL {
 		return nil, fmt.Errorf("invalid sandbox lifetime policy")
 	}
 	return &Service{config: config}, nil
