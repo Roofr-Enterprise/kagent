@@ -2070,6 +2070,11 @@ func (in *SandboxTemplateSpec) DeepCopyInto(out *SandboxTemplateSpec) {
 		copy(*out, *in)
 	}
 	out.Substrate = in.Substrate
+	if in.Resources != nil {
+		in, out := &in.Resources, &out.Resources
+		*out = new(HarnessResources)
+		(*in).DeepCopyInto(*out)
+	}
 	if in.EgressPolicyRefs != nil {
 		in, out := &in.EgressPolicyRefs, &out.EgressPolicyRefs
 		*out = make([]EgressPolicyReference, len(*in))

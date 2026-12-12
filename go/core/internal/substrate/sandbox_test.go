@@ -9,6 +9,7 @@ import (
 	ateapipb "go.ate.dev/substrate/api/ateapi/v1"
 	atev1 "go.ate.dev/substrate/api/infra/k8s/ate/v1"
 	corev1 "k8s.io/api/core/v1"
+	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
 	"github.com/kagent-dev/kagent/go/api/v1alpha3"
@@ -70,4 +71,24 @@ func TestSandboxPreparationPinsCompleteInputs(t *testing.T) {
 	actor, _, _, err = SandboxActorTemplate(template, "", policy, nil, egress.Access{})
 	require.ErrorContains(t, err, "reserved")
 	require.Nil(t, actor)
+}
+
+func TestSandboxTemplateResourcesOverridePolicy(t *testing.T) {
+	cpu, memory := resource.MustParse("4"), resource.MustParse("8Gi")
+	template := &v1alpha3.SandboxTemplate{ObjectMeta: metav1.ObjectMeta{Namespace: "team-a", Name: "dev", UID: "uid"}, Spec: v1alpha3.SandboxTemplateSpec{
+		Workload:  v1alpha3.SandboxTemplateWorkload{Image: "tools@sha256:" + strings.Repeat("a", 64)},
+		Substrate: v1alpha3.RuntimeSubstratePolicy{WorkerPoolRef: corev1.LocalObjectReference{Name: "default"}},
+		Resources: &v1alpha3.HarnessResources{CPU: &cpu, Memory: &memory},
+	}}
+	policy := SandboxPolicy{GuestImage: "guest@sha256:" + strings.Repeat("b", 64), CPU: "1", Memory: "1Gi"}
+	actor, digest, _, err := SandboxActorTemplate(template, "", policy, nil, egress.Access{})
+	require.NoError(t, err)
+	require.Equal(t, int64(4000), actor.Resources.Limits.CpuMillicores)
+	require.Equal(t, int64(8<<30), actor.Resources.Limits.MemoryBytes)
+
+	template.Spec.Resources.Memory = nil
+	actor, changed, _, err := SandboxActorTemplate(template, "", policy, nil, egress.Access{})
+	require.NoError(t, err)
+	require.Equal(t, int64(1<<30), actor.Resources.Limits.MemoryBytes, "omitted limit uses the controller policy")
+	require.NotEqual(t, digest, changed, "resources are a revision input")
 }

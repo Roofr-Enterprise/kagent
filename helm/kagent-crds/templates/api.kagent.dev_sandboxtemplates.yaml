@@ -113,6 +113,36 @@ spec:
                 x-kubernetes-list-map-keys:
                 - name
                 x-kubernetes-list-type: map
+              resources:
+                description: |-
+                  Resources overrides the controller's config.sandboxes CPU and memory
+                  limits for Sandboxes created from this template. Omitted limits use the
+                  controller defaults.
+                properties:
+                  cpu:
+                    anyOf:
+                    - type: integer
+                    - type: string
+                    description: CPU limits the CPU of each runtime. Omitted uses
+                      runtimeDefaults.cpu.
+                    pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
+                    x-kubernetes-int-or-string: true
+                    x-kubernetes-validations:
+                    - message: cpu must be positive
+                      rule: quantity(string(self)).isGreaterThan(quantity('0'))
+                  memory:
+                    anyOf:
+                    - type: integer
+                    - type: string
+                    description: |-
+                      Memory limits the memory of each runtime. Omitted uses
+                      runtimeDefaults.memory.
+                    pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
+                    x-kubernetes-int-or-string: true
+                    x-kubernetes-validations:
+                    - message: memory must be positive
+                      rule: quantity(string(self)).isGreaterThan(quantity('0'))
+                type: object
               substrate:
                 description: |-
                   Substrate configures compute placement and snapshot storage. References are

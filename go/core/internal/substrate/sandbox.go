@@ -43,7 +43,16 @@ func SandboxActorTemplate(template *v1alpha3.SandboxTemplate, class atev1.Sandbo
 	if !image.IsDigestPinned(policy.GuestImage) || !image.IsDigestPinned(template.Spec.Workload.Image) {
 		return nil, "", nil, fmt.Errorf("sandbox workload and guest images must be pinned by sha256 digest")
 	}
-	resources, err := actorResources(policy.CPU, policy.Memory)
+	cpu, memory := policy.CPU, policy.Memory
+	if r := template.Spec.Resources; r != nil {
+		if r.CPU != nil {
+			cpu = r.CPU.String()
+		}
+		if r.Memory != nil {
+			memory = r.Memory.String()
+		}
+	}
+	resources, err := actorResources(cpu, memory)
 	if err != nil {
 		return nil, "", nil, err
 	}

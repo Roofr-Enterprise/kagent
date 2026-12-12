@@ -43,6 +43,12 @@ type SandboxTemplateSpec struct {
 	// +required
 	Substrate RuntimeSubstratePolicy `json:"substrate"`
 
+	// Resources overrides the controller's config.sandboxes CPU and memory
+	// limits for Sandboxes created from this template. Omitted limits use the
+	// controller defaults.
+	// +optional
+	Resources *HarnessResources `json:"resources,omitempty"`
+
 	// EgressPolicyRefs grants additional access in this template's namespace.
 	// Changes update the access of existing sandboxes without restarting them.
 	// Names are unique across kinds.
